@@ -15,186 +15,247 @@
     </style>
 </head>
 <body class="bg-light">
-    <div class="container py-4">
-        <h1 class="display-4 text-center mb-4">Air Quality Index City Search</h1>
-        
-        <!-- Search form -->
-        <form method="post" action="/search" class="row g-3 justify-content-center mb-3">
-            <div class="col-auto position-relative" style="min-width:300px;">
-                <input type="text" name="city" id="city-input" th:value="${city}" class="form-control" placeholder="Enter city..." autocomplete="off" required/>
-                <ul id="city-suggestions" class="list-group" style="position:absolute;z-index:1000;width:100%;"></ul>
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-primary">Search</button>
-            </div>
-        </form>
-        <div th:if="${error}" class="alert alert-danger text-center" th:text="${error}"></div>
-        
-        <!-- AQI legend - only show if no city searched -->
-        <div class="my-4" th:if="${aqi == null}">
-            <h4 class="mb-3 text-center">AQI Color Code Legend</h4>
-            <table class="table table-bordered text-center align-middle" style="max-width:900px; margin:0 auto;">
-                <thead class="fw-semibold">
-                <tr>
-                    <th>AQI</th>
-                    <th>Level</th>
-                    <th>Health Impact</th>
-                    <th>Precaution</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr style="background:#21cc7a;">
-                    <td>0–50</td>
-                    <td>
-                        <span class="badge" style="background:#21cc7a; color:#fff; border:1px solid #21cc7a;">Good</span>
-                    </td>
-                    <td style="background:#fff; color:#333;">Air quality is considered satisfactory, and air pollution poses little or no risk.</td>
-                    <td style="background:#fff; color:#333;">None.</td>
-                </tr>
-                <tr style="background:#f7e600;">
-                    <td>51–100</td>
-                    <td>
-                        <span class="badge" style="background:#f7e600; color:#222; border:1px solid #ccc;">Moderate</span>
-                    </td>
-                    <td style="background:#fff; color:#333;">Air quality is acceptable; however, for some pollutants there may be a moderate health concern for a very small number of people.</td>
-                    <td style="background:#fff; color:#333;">Sensitive individuals should limit prolonged outdoor exertion.</td>
-                </tr>
-                <tr style="background:#ff9933;">
-                    <td>101–150</td>
-                    <td>
-                        <span class="badge" style="background:#ff9933; color:#222; border:1px solid #ccc;">Unhealthy<br>for Sensitive Groups</span>
-                    </td>
-                    <td style="background:#fff; color:#333;">Members of sensitive groups may experience health effects. The general public is not likely to be affected.</td>
-                    <td style="background:#fff; color:#333;">Sensitive groups, children, and people with respiratory disease, such as asthma, should limit prolonged outdoor exertion.</td>
-                </tr>
-                <tr style="background:#ff3333;">
-                    <td>151–200</td>
-                    <td>
-                        <span class="badge" style="background:#ff3333; color:#fff; border:1px solid #b00;">Unhealthy</span>
-                    </td>
-                    <td style="background:#fff; color:#333;">Everyone may begin to experience health effects; members of sensitive groups may experience more serious effects.</td>
-                    <td style="background:#fff; color:#333;">Everyone, especially sensitive groups, should limit prolonged outdoor exertion.</td>
-                </tr>
-                <tr style="background:#990099;">
-                    <td>201–300</td>
-                    <td>
-                        <span class="badge" style="background:#990099; color:#fff; border:1px solid #440044;">Very Unhealthy</span>
-                    </td>
-                    <td style="background:#fff; color:#333;">Health warnings of emergency conditions. The entire population is more likely to be affected.</td>
-                    <td style="background:#fff; color:#333;">Everyone should avoid prolonged outdoor exertion.</td>
-                </tr>
-                <tr style="background:#7e0023;">
-                    <td>300+</td>
-                    <td>
-                        <span class="badge" style="background:#7e0023; color:#fff; border:1px solid #7e0023;">Hazardous</span>
-                    </td>
-                    <td style="background:#fff; color:#333;">Health alert: everyone may experience more serious health effects.</td>
-                    <td style="background:#fff; color:#333;">Everyone should avoid all outdoor exertion.</td>
-                </tr>
-                </tbody>
-            </table>
+<div class="container py-4">
+    <h1 class="display-4 text-center mb-4">Air Quality Index City Search</h1>
+
+    <!-- Search form -->
+    <form method="post" action="/search" class="row g-3 justify-content-center mb-3">
+        <div class="col-auto position-relative" style="min-width:300px;">
+            <input type="text" name="city" id="city-input" th:value="${city}" class="form-control"
+                   placeholder="Enter city..." autocomplete="off" required/>
+            <ul id="city-suggestions" class="list-group"
+                style="position:absolute;z-index:1000;width:100%;"></ul>
         </div>
-        
-        <!-- AQI Result -->
-        <div th:if="${aqi}" class="row justify-content-center align-items-start g-3 mt-4">
-            <!-- Map and info left -->
-            <div class="col-lg-6 col-md-6 col-12 mb-4 mb-md-0">
-                <div id="map" th:if="${aqi.latitude != null and aqi.longitude != null and aqi.latitude != 0 and aqi.longitude != 0}" style="height: 400px; width: 100%;"></div>
-                <!-- AQI band badge for city -->
-                <div th:if="${aqiBand != null}" class="mt-3">
-    <span class="fw-semibold">This city's air quality level: </span>
-    <span class="badge px-4 py-2 fs-6"
-          th:style="'background:' + ${aqiBandColor} + ';color:' + (${aqiBandColor == '#f7e600' ? 'black' : 'white'}) + ';border:1px solid ' + ${aqiBandColor}"
-          th:text="${aqiBand}"></span>
-</div>
-
-                                <!-- Health impact and precaution (city band) -->
-                <div th:if="${aqiBandImpact != null and aqiBandImpact != ''}" class="mt-3">
-                    <div>
-                        <strong>Health Impact:</strong>
-                        <span th:text="${aqiBandImpact}"></span>
-                    </div>
-                    <div class="mt-1">
-                        <strong>Precaution:</strong>
-                        <span th:text="${aqiBandPrecaution}"></span>
-                    </div>
-                </div>
-                <!-- Pollutant explanation -->
-                <div class="alert alert-info mt-3 mb-0"
-                     th:if="${aqi != null and aqi.dominantPollutant != null and pollutantExplanations != null}"
-                     th:text="${'What is ' + (aqi.dominantPollutant != null ? aqi.dominantPollutant.toUpperCase() : '') + '? ' + (pollutantExplanations != null and #maps.containsKey(pollutantExplanations, aqi.dominantPollutant) ? pollutantExplanations[aqi.dominantPollutant] : 'No description available.')}"></div>
-
-            </div>
-            <!-- Details right -->
-            <div class="col-lg-6 col-md-6 col-12">
-                <h2 class="fw-bold mb-4" th:text="${aqi.cityName}"></h2>
-                <div class="d-flex align-items-center mb-3">
-                    <span class="aqi-value me-3"
-                          th:text="${aqi.aqi}"
-                          th:style="'color:' + ${aqiBandColor} + ';'"></span>
-
-                    <span class="fs-5 text-secondary">Air Quality Index</span>
-                </div>
-                <div class="mb-2 fs-6"><b>Dominant Pollutant:</b> <span th:text="${aqi.dominantPollutant}"></span></div>
-                <div class="mb-3 fs-6"><b>Last Updated:</b> <span th:text="${aqi.lastUpdated}"></span></div>
-                <div>
-                    <h5 class="fw-semibold mt-4 mb-2">Pollutant Levels</h5>
-                    <ul class="pollutant-list list-unstyled d-flex flex-wrap">
-                    <li th:each="k, v : ${aqi.pollutantLevels}" class="me-4 mb-2">
-                               <span th:text="${pollutantLabels != null and #maps.containsKey(pollutantLabels, k) ? pollutantLabels[k] : #strings.toUpperCase(k)}"></span>:
-                               <span th:text="${v}"></span>
-                              </li>
-                         </ul>
-
-                </div>
-            </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Search</button>
         </div>
+    </form>
+    <div th:if="${error}" class="alert alert-danger text-center" th:text="${error}"></div>
+
+    <!-- AQI legend - only show if no city searched -->
+    <div class="my-4" th:if="${aqi == null}">
+        <h4 class="mb-3 text-center">AQI Color Code Legend</h4>
+        <table class="table table-bordered text-center align-middle" style="max-width:900px; margin:0 auto;">
+            <thead class="fw-semibold">
+            <tr>
+                <th>AQI</th>
+                <th>Level</th>
+                <th>Health Impact</th>
+                <th>Precaution</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr style="background:#21cc7a;">
+                <td>0–50</td>
+                <td>
+                    <span class="badge" style="background:#21cc7a; color:#fff; border:1px solid #21cc7a;">Good</span>
+                </td>
+                <td style="background:#fff; color:#333;">Air quality is considered satisfactory, and air pollution poses
+                    little or no risk.
+                </td>
+                <td style="background:#fff; color:#333;">None.</td>
+            </tr>
+            <tr style="background:#f7e600;">
+                <td>51–100</td>
+                <td>
+                    <span class="badge" style="background:#f7e600; color:#222; border:1px solid #ccc;">Moderate</span>
+                </td>
+                <td style="background:#fff; color:#333;">Air quality is acceptable; however, for some pollutants there
+                    may be a moderate health concern for a very small number of people.
+                </td>
+                <td style="background:#fff; color:#333;">Sensitive individuals should limit prolonged outdoor
+                    exertion.
+                </td>
+            </tr>
+            <tr style="background:#ff9933;">
+                <td>101–150</td>
+                <td>
+                    <span class="badge" style="background:#ff9933; color:#222; border:1px solid #ccc;">Unhealthy<br>for
+                        Sensitive Groups</span>
+                </td>
+                <td style="background:#fff; color:#333;">Members of sensitive groups may experience health effects. The
+                    general public is not likely to be affected.
+                </td>
+                <td style="background:#fff; color:#333;">Sensitive groups, children, and people with respiratory
+                    disease, such as asthma, should limit prolonged outdoor exertion.
+                </td>
+            </tr>
+            <tr style="background:#ff3333;">
+                <td>151–200</td>
+                <td>
+                    <span class="badge" style="background:#ff3333; color:#fff; border:1px solid #b00;">Unhealthy</span>
+                </td>
+                <td style="background:#fff; color:#333;">Everyone may begin to experience health effects; members of
+                    sensitive groups may experience more serious effects.
+                </td>
+                <td style="background:#fff; color:#333;">Everyone, especially sensitive groups, should limit prolonged
+                    outdoor exertion.
+                </td>
+            </tr>
+            <tr style="background:#990099;">
+                <td>201–300</td>
+                <td>
+                    <span class="badge" style="background:#990099; color:#fff; border:1px solid #440044;">Very
+                        Unhealthy</span>
+                </td>
+                <td style="background:#fff; color:#333;">Health warnings of emergency conditions. The entire population
+                    is more likely to be affected.
+                </td>
+                <td style="background:#fff; color:#333;">Everyone should avoid prolonged outdoor exertion.</td>
+            </tr>
+            <tr style="background:#7e0023;">
+                <td>300+</td>
+                <td>
+                    <span class="badge" style="background:#7e0023; color:#fff; border:1px solid #7e0023;">Hazardous</span>
+                </td>
+                <td style="background:#fff; color:#333;">Health alert: everyone may experience more serious health
+                    effects.
+                </td>
+                <td style="background:#fff; color:#333;">Everyone should avoid all outdoor exertion.</td>
+            </tr>
+            </tbody>
+        </table>
     </div>
 
-    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <script th:if="${aqi != null and aqi.latitude != null and aqi.longitude != null and aqi.latitude != 0 and aqi.longitude != 0}">
-        var lat = [[${aqi.latitude != null ? aqi.latitude : 0.0}]];
-        var lon = [[${aqi.longitude != null ? aqi.longitude : 0.0}]];
-        var cityName = '[[${aqi.cityName != null ? aqi.cityName : "Unknown"}]]';
-        var aqiValue = [[${aqi.aqi != null ? aqi.aqi : 0}]];
-        var domPol = '[[${aqi.dominantPollutant != null ? aqi.dominantPollutant : "N/A"}]]';
-        var lastUpdated = '[[${aqi.lastUpdated != null ? aqi.lastUpdated : "N/A"}]]';
+    <!-- AQI Result -->
+    <div th:if="${aqi}" class="row justify-content-center align-items-start g-3 mt-4">
+        <!-- Map and info left -->
+        <div class="col-lg-6 col-md-6 col-12 mb-4 mb-md-0">
+            <div id="map"
+                 th:if="${aqi.latitude != null and aqi.longitude != null and aqi.latitude != 0 and aqi.longitude != 0}"
+                 style="height: 400px; width: 100%;"></div>
 
-        function getAqiMarkerColor(aqi) {
-            if (aqi >= 301) return "darkred"; // custom or dark purple marker if you have
-            if (aqi >= 201) return "violet";
-            if (aqi >= 151) return "red";
-            if (aqi >= 101) return "orange";
-            if (aqi >= 51)  return "yellow";
-            return "green";
-        }
+            <!-- AQI band badge for city -->
+            <div th:if="${aqiBand != null}" class="mt-3">
+                <span class="fw-semibold">This city's air quality level: </span>
+                <span class="badge px-4 py-2 fs-6"
+                      th:style="'background:' + ${aqiBandColor} + ';color:' + (${aqiBandColor == '#f7e600' ? 'black' : 'white'}) + ';border:1px solid ' + ${aqiBandColor}"
+                      th:text="${aqiBand}"></span>
+            </div>
 
-        var map = L.map('map').setView([lat, lon], 12);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '© OpenStreetMap'
-        }).addTo(map);
-        var markerColor = getAqiMarkerColor(aqiValue);
-        var markerIcon = L.icon({
-            iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-" + markerColor + ".png",
-            shadowUrl: "https://unpkg.com/leaflet@1.5.1/dist/images/marker-shadow.png",
-            iconSize: [25, 41],
-            iconAnchor: [12, 41],
-            popupAnchor: [1, -34],
-            shadowSize: [41, 41]
-        });
-        var marker = L.marker([lat, lon], {icon: markerIcon}).addTo(map);
-        marker.bindPopup(
-          '<b>' + cityName + '</b><br>AQI: ' + aqiValue +
-          '<br>Dominant: ' + domPol +
-          '<br>Last Updated: ' + lastUpdated
-        ).openPopup();
-    </script>
-    <script>
-    document.addEventListener("DOMContentLoaded", function() {
+            <!-- Health impact and precaution (city band) -->
+            <div th:if="${aqiBandImpact != null and aqiBandImpact != ''}" class="mt-3">
+                <div>
+                    <strong>Health Impact:</strong>
+                    <span th:text="${aqiBandImpact}"></span>
+                </div>
+                <div class="mt-1">
+                    <strong>Precaution:</strong>
+                    <span th:text="${aqiBandPrecaution}"></span>
+                </div>
+            </div>
+
+            <!-- Pollutant explanation -->
+            <div class="alert alert-info mt-3 mb-0"
+                 th:if="${aqi != null and aqi.dominantPollutant != null and pollutantExplanations != null}"
+                 th:text="${'What is ' + (aqi.dominantPollutant != null ? aqi.dominantPollutant.toUpperCase() : '') + '? ' + (pollutantExplanations != null and #maps.containsKey(pollutantExplanations, aqi.dominantPollutant) ? pollutantExplanations[aqi.dominantPollutant] : 'No description available.')}"></div>
+        </div>
+
+        <!-- Details right -->
+        <div class="col-lg-6 col-md-6 col-12">
+            <h2 class="fw-bold mb-4" th:text="${aqi.cityName}"></h2>
+            <div class="d-flex align-items-center mb-3">
+                <span class="aqi-value me-3"
+                      th:text="${aqi.aqi}"
+                      th:style="'color:' + ${aqiBandColor} + ';'"></span>
+
+                <span class="fs-5 text-secondary">Air Quality Index</span>
+            </div>
+            <div class="mb-2 fs-6"><b>Dominant Pollutant:</b> <span th:text="${aqi.dominantPollutant}"></span></div>
+            <div class="mb-3 fs-6"><b>Last Updated:</b> <span th:text="${aqi.lastUpdated}"></span></div>
+
+            <!-- Pollutant levels with risk badges -->
+            <div>
+                <h5 class="fw-semibold mt-4 mb-2">Pollutant Levels</h5>
+                <div class="row g-1">
+                    <div th:each="entry : ${aqi.pollutantLevels}" class="col-12">
+                        <span class="fw-semibold"
+                              th:text="${(pollutantLabels != null and #maps.containsKey(pollutantLabels, entry.key))
+                                          ? pollutantLabels[entry.key]
+                                          : #strings.toUpperCase(entry.key)}"></span>:
+                        <span th:text="${entry.value}"></span>
+                        <span th:if="${riskByPollutant != null and #maps.containsKey(riskByPollutant, entry.key)}"
+                              class="ms-2 badge"
+                              th:classappend="${riskByPollutant[entry.key].startsWith('Very High') ? ' bg-danger' :
+                                               (riskByPollutant[entry.key].startsWith('High') ? ' bg-warning text-dark' :
+                                               (riskByPollutant[entry.key].startsWith('Moderate') ? ' bg-info text-dark' :
+                                                ' bg-success'))}"
+                              th:text="${riskByPollutant[entry.key]}"></span>
+                    </div>
+                </div>
+            </div>
+
+           <!-- High & Risky Components summary -->
+<div class="mt-4"
+     th:if="${highRiskPollutants != null and !highRiskPollutants.isEmpty()}">
+    <h5 class="fw-semibold mb-2">High & Risky Components</h5>
+    <div class="alert alert-warning">
+        <span class="fw-semibold">Main contributors to poor air quality in this city:</span>
+        <ul class="mb-0 mt-2">
+            <li th:each="pk : ${highRiskPollutants}">
+                <!-- label: try map first, else show key -->
+                <span th:text="${(pollutantLabels != null and #maps.containsKey(pollutantLabels, pk))
+                                 ? pollutantLabels.get(pk)
+                                 : pk}"></span>
+                &nbsp;–&nbsp;
+                <!-- risk: use map.get(pk); fallback 'Low' -->
+                <span th:text="${(riskByPollutant != null and riskByPollutant.get(pk) != null)
+                                 ? riskByPollutant.get(pk)
+                                 : 'Low'}"></span>
+            </li>
+        </ul>
+    </div>
+</div>
+
+
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script th:if="${aqi != null and aqi.latitude != null and aqi.longitude != null and aqi.latitude != 0 and aqi.longitude != 0}">
+    var lat = [[${aqi.latitude != null ? aqi.latitude : 0.0}]];
+    var lon = [[${aqi.longitude != null ? aqi.longitude : 0.0}]];
+    var cityName = '[[${aqi.cityName != null ? aqi.cityName : "Unknown"}]]';
+    var aqiValue = [[${aqi.aqi != null ? aqi.aqi : 0}]];
+    var domPol = '[[${aqi.dominantPollutant != null ? aqi.dominantPollutant : "N/A"}]]';
+    var lastUpdated = '[[${aqi.lastUpdated != null ? aqi.lastUpdated : "N/A"}]]';
+
+    function getAqiMarkerColor(aqi) {
+        if (aqi >= 301) return "darkred";
+        if (aqi >= 201) return "violet";
+        if (aqi >= 151) return "red";
+        if (aqi >= 101) return "orange";
+        if (aqi >= 51)  return "yellow";
+        return "green";
+    }
+
+    var map = L.map('map').setView([lat, lon], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+    var markerColor = getAqiMarkerColor(aqiValue);
+    var markerIcon = L.icon({
+        iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-" + markerColor + ".png",
+        shadowUrl: "https://unpkg.com/leaflet@1.5.1/dist/images/marker-shadow.png",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+    var marker = L.marker([lat, lon], {icon: markerIcon}).addTo(map);
+    marker.bindPopup(
+        '<b>' + cityName + '</b><br>AQI: ' + aqiValue +
+        '<br>Dominant: ' + domPol +
+        '<br>Last Updated: ' + lastUpdated
+    ).openPopup();
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
         var input = document.getElementById("city-input");
         var box = document.getElementById("city-suggestions");
-        input.addEventListener("input", function() {
+        input.addEventListener("input", function () {
             var keyword = input.value;
             if (keyword.length < 2) {
                 box.innerHTML = "";
@@ -208,7 +269,7 @@
                         var li = document.createElement("li");
                         li.className = "list-group-item list-group-item-action";
                         li.textContent = city;
-                        li.onclick = function() {
+                        li.onclick = function () {
                             input.value = city;
                             box.innerHTML = "";
                         };
@@ -216,10 +277,10 @@
                     });
                 });
         });
-        document.addEventListener("click", function(e){
+        document.addEventListener("click", function (e) {
             if (e.target !== input) box.innerHTML = "";
         });
     });
-    </script>
+</script>
 </body>
 </html>

@@ -7,6 +7,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.http.ResponseEntity;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+
 import java.util.Map;
 import java.util.HashMap;
 import java.util.List;
@@ -35,7 +36,7 @@ public class AqiService {
         RestTemplate restTemplate = new RestTemplate();
         ResponseEntity<Map> resp = restTemplate.getForEntity(fullUrl, Map.class);
 
-        if (!"ok".equals(resp.getBody().get("status"))) {
+        if (resp.getBody() == null || !"ok".equals(resp.getBody().get("status"))) {
             throw new RuntimeException("City not found or AQI error");
         }
 
@@ -46,12 +47,13 @@ public class AqiService {
         AqiResponse res = new AqiResponse();
         res.setCityName(cityMap.get("name").toString());
         res.setAqi(Integer.parseInt(data.get("aqi").toString()));
-        res.setDominantPollutant(data.get("dominentpol").toString());
+        Object domPol = data.get("dominentpol");
+        res.setDominantPollutant(domPol != null ? domPol.toString() : null);
         res.setLastUpdated(timeMap.get("s").toString());
 
-        // Extract geo coordinates for map display
+        // geo coordinates
         Object geoObj = cityMap.get("geo");
-        if (geoObj instanceof List && ((List)geoObj).size() == 2) {
+        if (geoObj instanceof List && ((List) geoObj).size() == 2) {
             List geo = (List) geoObj;
             try {
                 res.setLatitude(Double.parseDouble(geo.get(0).toString()));
@@ -65,32 +67,32 @@ public class AqiService {
             res.setLongitude(0.0);
         }
 
-     // ------------ FIXED BLOCK: only numeric values for pollutants -------------
+        // numeric pollutant values
         Map<String, Object> iaqi = (Map) data.get("iaqi");
         Map<String, Double> pollutants = new HashMap<>();
-        for (Map.Entry<String, Object> entry : iaqi.entrySet()) {
-            String key = entry.getKey();
-            Map<String, Object> valueMap = (Map<String, Object>) entry.getValue();
-            Object vObj = valueMap.get("v");
-            if (vObj != null) {
-                try {
-                    pollutants.put(key, Double.parseDouble(vObj.toString()));
-                } catch (Exception ignored) {}
+        if (iaqi != null) {
+            for (Map.Entry<String, Object> entry : iaqi.entrySet()) {
+                String key = entry.getKey(); // e.g. pm25, pm10, o3
+                Map<String, Object> valueMap = (Map<String, Object>) entry.getValue();
+                Object vObj = valueMap.get("v");
+                if (vObj != null) {
+                    try {
+                        pollutants.put(key, Double.parseDouble(vObj.toString()));
+                    } catch (Exception ignored) {
+                    }
+                }
             }
         }
-        // === ADD THIS LINE RIGHT HERE ===
-        System.out.println("DEBUG pollutantLevels: " + pollutants);
-        // ================================
 
+        System.out.println("DEBUG pollutantLevels: " + pollutants);
         res.setPollutantLevels(pollutants);
-        // -------------------------------------------------------------------------
 
         cache.put(cityKey, res);
         return res;
     }
-    
+
     public List<String> suggestCities(String keyword) {
-        // ...your unchanged suggestion code...
-        return List.of(); // placeholder for brevity
+        // TODO implement suggestions
+        return List.of();
     }
 }
